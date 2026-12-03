@@ -1,84 +1,52 @@
-import { useState, useCallback } from 'react';
-import { supabase } from '../supabase';
-
+import { useState, useCallback } from "react";
+import { api, ensureSession } from "../api";
 export default function useAnalysisHistory() {
   const [historial, setHistorial] = useState([]);
   const [cargando, setCargando] = useState(false);
-
-  const cargarHistorial = useCallback(async (userLocalId) => {
-    if (!userLocalId) return;
+  const [error, setError] = useState(null);
+  const cargarHistorial = useCallback(async () => {
     setCargando(true);
+    setError(null);
     try {
-      const { data, error } = await supabase
-        .from('analysis_history')
-        .select('*')
-        .eq('user_local_id', userLocalId)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (error) {
-        console.error('Error cargando historial:', error);
-        return;
-      }
-      setHistorial(data || []);
-    } catch (err) {
-      console.error('Error en cargarHistorial:', err);
+      await ensureSession();
+      setHistorial(await api("/history"));
+    } catch (e) {
+      setError(e.message);
     } finally {
       setCargando(false);
     }
   }, []);
-
-  const guardarAnalisis = useCallback(async (userLocalId, detalles) => {
-    if (!userLocalId) return null;
-    const supabaseUserId = detalles.supabaseUserId || null;
+  const guardarAnalisis = useCallback(async (_userLocalId, detalles) => {
+    setError(null);
     try {
-      const { data, error } = await supabase
-        .from('analysis_history')
-        .insert({
-          user_local_id: userLocalId,
-          supabase_user_id: supabaseUserId,
-          feminine_percentage: detalles.femPercentage,
-          masculine_percentage: detalles.mascPercentage,
-          success: detalles.success ?? true,
-          error_message: detalles.errorMessage || null,
-          description: detalles.description || null,
-          result_image: detalles.resultImage || null,
-          user_agent: navigator.userAgent,
-        })
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error guardando análisis:', error);
-        return null;
-      }
-
-      await supabase
-        .from('profiles')
-        .update({ ultimo_analisis: new Date().toISOString() })
-        .eq('local_id', userLocalId);
-
-      setHistorial((prev) => [data, ...prev]);
+      await ensureSession();
+      const data = await api("/history", {
+        method: "POST",
+        body: JSON.stringify(detalles),
+      });
+      setHistorial((prev) => [data, ...prev].slice(0, 50));
       return data;
-    } catch (err) {
-      console.error('Error en guardarAnalisis:', err);
+    } catch (e) {
+      setError(e.message);
       return null;
     }
   }, []);
-
-  const eliminarHistorial = useCallback(async (userLocalId) => {
-    if (!userLocalId) return;
+  const eliminarHistorial = useCallback(async () => {
+    setError(null);
     try {
-      const { error } = await supabase
-        .from('analysis_history')
-        .delete()
-        .eq('user_local_id', userLocalId);
-      if (error) console.error('Error eliminando historial:', error);
+      await ensureSession();
+      await api("/history", { method: "DELETE" });
       setHistorial([]);
-    } catch (err) {
-      console.error('Error en eliminarHistorial:', err);
+    } catch (e) {
+      setError(e.message);
     }
   }, []);
-
-  return { historial, cargando, cargarHistorial, guardarAnalisis, eliminarHistorial };
+  return {
+    historial,
+    cargando,
+    error,
+    cargarHistorial,
+    guardarAnalisis,
+    eliminarHistorial,
+  };
 }

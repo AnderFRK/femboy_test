@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+backups/
+test-results/
+deploy/turnserver.conf

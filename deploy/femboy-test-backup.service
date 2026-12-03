@@ -1,0 +1,12 @@
+[Unit]
+Description=Respaldo de PostgreSQL de Femboy Test
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=sistemas
+Group=sistemas
+WorkingDirectory=/home/sistemas/femboy_test
+ExecStart=/home/sistemas/femboy_test/scripts/backup.sh
+UMask=0077

@@ -1,196 +1,77 @@
-# FemboyTest ✨
+# Femboy Test
 
-**Analizador facial con IA** — Detecta proporciones geométricas del rostro usando redes neuronales en el navegador. Todo corre 100% en el cliente, sin enviar imágenes a ningún servidor.
+Aplicación React con análisis facial en el navegador, cuentas locales, historial privado y batallas 1vs1. La API, PostgreSQL y el servicio STUN/TURN funcionan en la misma VPS. No requiere Supabase ni acceso con Google.
 
----
+Producción: **https://femboy.purprum.com**.
 
-## 🚀 Demo
+Las fotos del test se procesan en el dispositivo. En las batallas se transmite vídeo al rival mediante WebRTC; el servidor TURN de la VPS puede retransmitir ese vídeo. La base guarda los porcentajes y metadatos de los resultados, sin fotografías ni grabaciones.
 
-```
-npm run dev
-```
+## Ejecutar en la VPS
 
----
+Requisitos: Docker Compose, red externa `app_estres_default` y Nginx compartido. Node 22 o superior para trabajar fuera de Docker.
 
-## 🧱 Stack
-
-| Capa | Tecnología |
-|---|---|
-| **Framework** | React 19 |
-| **Bundler** | Vite 8 |
-| **Estilos** | Tailwind CSS v4 |
-| **Auth** | Supabase Auth (Google OAuth) |
-| **Base de datos** | Supabase (PostgreSQL) |
-| **IA facial** | `@vladmandic/face-api` (TensorFlow.js) |
-| **Partículas** | `react-tsparticles` |
-| **Enrutado** | React Router DOM v7 |
-
----
-
-## ⚙️ Instalación
+1. Copiar `.env.example` a `.env` y generar `POSTGRES_PASSWORD` y `TURN_SECRET` propios. Mantener el archivo con permisos `0600` y fuera de Git.
+2. Configurar `APP_ORIGIN` con el origen HTTPS exacto y `COOKIE_SECURE=true` en producción.
+3. Configurar `deploy/turnserver.conf` según `deploy/turnserver.conf.example`; el secreto debe coincidir con `TURN_SECRET`. En esta VPS el archivo tiene propietario `sistemas`, grupo numérico `65534` y permisos `0640`. El contenedor usa ese mismo grupo para leerlo.
+4. Iniciar:
 
 ```bash
-npm install
+docker compose -p femboy-test -f compose.yaml -f deploy/compose.turn.yaml up -d --build
 ```
 
----
+La aplicación escucha en `127.0.0.1:3013`; PostgreSQL no publica puertos. Los datos persisten en `femboy-test_database`. No ejecutar `down -v` si se quieren conservar.
 
-## 🔐 Configuración — Supabase
+El archivo `deploy/nginx.conf` se instala en `/home/sistemas/Auriel/infra/nginx/femboy-test.conf` y se incluye desde `sites.conf`; `deploy/nginx-security.conf` se instala junto a él como `femboy-test-security.conf` para permitir la cámara únicamente en este sitio. El certificado se renueva con el timer existente de Auriel. Nginx admite WebSocket para las batallas.
 
-Este proyecto usa **Supabase Auth** para login con Google y **Supabase Database** para almacenar perfiles e historial.
+TURN escucha en la IP pública por TCP/UDP 3478 y usa UDP 49160–49200 para retransmitir vídeo. Si existe un firewall externo, debe permitir esos puertos. No funciona detrás del proxy HTTP de Cloudflare: `TURN_HOST` debe ser la IP directa de la VPS. Las credenciales de los navegadores caducan en una hora; el secreto permanece en el servidor. El servicio rechaza destinos privados y de loopback y limita cuotas de tráfico.
 
-### 1. Crear proyecto en Supabase
+## Operación
 
-- Ve a [supabase.com](https://supabase.com) → **New project**
-- Elige región y crea la base de datos
+```bash
+# Estado y logs
+docker compose -p femboy-test -f compose.yaml -f deploy/compose.turn.yaml ps
+docker compose -p femboy-test -f compose.yaml -f deploy/compose.turn.yaml logs --tail 100 femboy-web turn
 
-### 2. Habilitar Google Auth
+# Salud
+curl --fail https://femboy.purprum.com/api/health
 
-- Supabase Dashboard → **Authentication** → **Providers** → **Google** → **Enable**
-- Necesitas credenciales de Google Cloud:
-  1. Ve a [console.cloud.google.com](https://console.cloud.google.com)
-  2. **APIs & Services** → **Credentials** → **Create OAuth client ID**
-  3. Tipo: **Web application**
-  4. Authorized redirect URIs: agrega `https://{TU_PROYECTO}.supabase.co/auth/v1/callback`
-  5. Copia el **Client ID** y **Client Secret** a Supabase
-
-### 3. Configurar URLs
-
-- Supabase Dashboard → **Authentication** → **Settings**
-- **Site URL**: `http://localhost:5173` (desarrollo) o tu dominio (producción)
-- **Redirect URLs**: `http://localhost:5173/**`
-
-### 4. Crear variables de entorno
-
-Copia `.env.example` como `.env` y completa:
-
-```env
-VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
+# Respaldo PostgreSQL en backups/ (permisos privados)
+./scripts/backup.sh
 ```
 
-Los valores están en **Project Settings → API**
+La instalación actual tiene un timer diario `femboy-test-backup.timer` que ejecuta ese script. Para restaurar un respaldo, primero respaldar el estado actual y detener `femboy-web`; después usar `pg_restore` contra la base local. Los dumps incluyen cuentas, hashes de contraseñas, sesiones e historial: tratarlos como información privada.
 
-### 5. Ejecutar schema SQL
+## Desarrollo
 
-- Supabase Dashboard → **SQL Editor** → pega `supabase_schema.sql` → **Run**
+`npm ci`; configurar `DATABASE_URL` hacia una base PostgreSQL de desarrollo, `APP_ORIGIN=http://localhost:5173` y `COOKIE_SECURE=false`. Ejecutar `npm run dev:server` y `npm run dev` en terminales separadas. Vite envía `/api` y `/socket.io` al puerto 3000.
 
-Esto crea:
-- `profiles` — perfiles de usuario (anónimos y autenticados)
-- `analysis_history` — historial de escaneos faciales
-- `user_stats` — vista con estadísticas agregadas
-- Row Level Security (RLS) para proteger los datos
+`npm run build` compila el cliente; `npm start` sirve la compilación y la API. El esquema `server/schema.sql` se aplica de forma idempotente al arrancar, sin borrar tablas.
 
----
+## Identidad y seguridad
 
-## 📁 Estructura del proyecto
+Los visitantes reciben una cookie `HttpOnly`, `SameSite=Lax` y `Secure` en producción. La base guarda únicamente el hash de su token. El ID visible en el navegador no concede acceso a otros perfiles. Las consultas de historial y estadísticas se limitan siempre al perfil de la sesión.
 
-```
-front_end/
-├── .env                     ← Variables de entorno (tú creas)
-├── .env.example             ← Template de referencia
-├── supabase_schema.sql      ← Schema de base de datos
-├── public/
-│   ├── models/              ← Modelos de face-api
-│   ├── gigachad.jpg         ← Imagen resultado masculino
-│   ├── kissingboy.gif       ← Imagen resultado femenino
-│   └── sus.gif              ← Imagen resultado extremo
-└── src/
-    ├── firebase.js          ← (obsoleto, eliminar)
-    ├── supabase.js          ← Cliente de Supabase
-    ├── hooks/
-    │   ├── useUserIdentity.js      ← Identidad + Auth (Supabase)
-    │   ├── useAnalysisHistory.js   ← Historial en Supabase
-    │   └── useFaceMorphAnalyzer.js ← IA facial
-    ├── components/
-    │   ├── layout/
-    │   │   ├── Navbar.jsx          ← Barra de navegación
-    │   │   ├── Footer.jsx          ← Pie con políticas/términos
-    │   │   ├── SakuraRain.jsx      ← Partículas de sakura
-    │   │   ├── UserBanner.jsx      ← Banner flotante de login
-    │   │   ├── LoginModal.jsx      ← Modal de login Google
-    │   │   └── SettingsModal.jsx   ← Configuración de cuenta
-    │   ├── scanner/
-    │   │   ├── WelcomeScreen.jsx   ← Pantalla de bienvenida
-    │   │   ├── ScannerScreen.jsx   ← Cámara + escaneo
-    │   │   └── AnalysisResults.jsx ← Resultados animados
-    │   ├── donation/
-    │   │   └── DonationSection.jsx ← Donaciones PayPal
-    │   └── ui/
-    │       └── FemboySpinner.jsx   ← Spinner de carga
-    └── pages/
-        ├── TestView.jsx   ← Página principal del test
-        └── Donate.jsx     ← Página de donaciones
+Las cuentas locales usan un nombre de usuario y contraseña de al menos 12 caracteres, protegida con scrypt y sal aleatoria. Registro e inicio de sesión rotan la sesión; cerrar sesión crea un visitante independiente. Al entrar en una cuenta existente se incorpora el historial del visitante actual, sin mezclar cuentas autenticadas. El acceso desde otros dispositivos requiere usuario y contraseña. No hay recuperación por correo; guardar la contraseña.
+
+El emparejamiento ocurre en el servidor mediante Socket.IO, con una sola participación por perfil. La señalización solo llega al rival asignado. El servidor controla los 45 segundos y calcula los promedios a partir de las puntuaciones enviadas por cada navegador; el análisis sigue siendo una función recreativa del cliente.
+
+## Verificación
+
+Las pruebas de integración requieren la aplicación desplegada. Crean sus propios registros y, si se configura `TEST_DB_HOST`, los eliminan al terminar. No usar una base ajena al despliegue bajo prueba.
+
+```bash
+TEST_DB_HOST=$(docker inspect femboy-test-database-1 --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}') \
+node --env-file=.env --test server/integration.test.js
 ```
 
----
+Cubren sesiones, aislamiento y borrado del historial, validación, registro, login/logout, apodos persistentes, exclusión de terceros en batallas, partida completa, revancha y desconexión. Una partida tarda 45 segundos.
 
-## 🗄️ Base de datos
+Las pruebas de navegador y capturas del despliegue están en `/home/sistemas/deployments/femboy-test-20261130/`. Usan cámara simulada y verifican también el procesamiento facial y vídeo forzado por TURN.
 
-### Tabla `profiles`
+## Cambio de infraestructura
 
-| Columna | Tipo | Descripción |
-|---|---|---|
-| `local_id` | `TEXT UNIQUE` | ID anónimo del navegador |
-| `supabase_user_id` | `UUID` | ID de Supabase Auth (si logueado) |
-| `nickname` | `TEXT` | Nickname editable |
-| `display_name` | `TEXT` | Nombre de Google |
-| `email` | `TEXT` | Correo de Google |
-| `avatar_url` | `TEXT` | Foto de perfil |
-| `total_analisis` | `INTEGER` | Contador de escaneos |
-| `ultimo_analisis` | `TIMESTAMPTZ` | Último escaneo |
+Se sustituyeron el cliente, Auth, Database y Realtime externos por Express, PostgreSQL y Socket.IO locales, y se eliminaron la configuración de Vercel y el antiguo SQL destructivo. Se parte de una base nueva por tratarse de un entorno de pruebas. No se borró ni se modificó el proyecto remoto anterior.
 
-### Tabla `analysis_history`
+## Enrutamiento en la red compartida
 
-| Columna | Tipo | Descripción |
-|---|---|---|
-| `user_local_id` | `TEXT` | FK a `profiles.local_id` |
-| `supabase_user_id` | `UUID` | FK a `auth.users` |
-| `feminine_percentage` | `NUMERIC(5,2)` | % femenino |
-| `masculine_percentage` | `NUMERIC(5,2)` | % masculino |
-| `description` | `TEXT` | Texto del resultado |
-| `result_image` | `TEXT` | Ruta de imagen asociada |
-
----
-
-## 📜 Scripts
-
-| Comando | Descripción |
-|---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Build de producción |
-| `npm run preview` | Previsualizar build |
-| `npm run lint` | Linter ESLint |
-
----
-
-## 🔒 Seguridad
-
-- **100% on-device**: las imágenes nunca salen del navegador
-- **Supabase Auth**: login con Google mediante OAuth
-- **Row Level Security**: cada usuario solo accede a sus propios datos
-- **RLS híbrido**: funciona tanto para usuarios anónimos como autenticados
-
----
-
-## 🧠 Flujo de autenticación
-
-```
-Usuario anónimo
-  ├── Se genera un ID único (localStorage)
-  └── Se crea perfil en Supabase (supabase_user_id = null)
-
-Usuario hace login con Google
-  ├── Supabase Auth abre popup de Google
-  ├── Se obtiene session con user.id + user_metadata
-  └── Se actualiza el perfil: supabase_user_id, display_name, email, avatar
-
-Usuario cierra sesión
-  └── Supabase.auth.signOut() → estado vuelve a anónimo
-```
-
----
-
-## 📄 Licencia
-
-Proyecto personal. Sin fines de lucro.
+El servicio web de Compose se llama `femboy-web` y Nginx lo localiza con el alias exclusivo `femboy-test-web`. Evitar nombres genéricos como `app` en la red del proxy: pueden resolver hacia otro proyecto. El upstream de Auriel utiliza su alias exclusivo `auriel-web`.

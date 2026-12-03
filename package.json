@@ -1,5 +1,5 @@
 {
-  "name": "front_end",
+  "name": "femboy-test",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,17 +7,26 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server/index.js",
+    "dev:server": "node --env-file=.env server/index.js",
+    "test": "node --test server/*.test.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.106.0",
     "@vladmandic/face-api": "^1.7.15",
     "lucide-react": "^1.24.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.15.1",
     "react-tsparticles": "^2.12.0",
-    "tsparticles-slim": "^2.12.0"
+    "tsparticles-slim": "^2.12.0",
+    "express": "^5.1.0",
+    "pg": "^8.16.0",
+    "cookie-parser": "^1.4.7",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
