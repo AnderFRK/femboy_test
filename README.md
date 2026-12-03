@@ -43,6 +43,8 @@ La instalación actual tiene un timer diario `femboy-test-backup.timer` que ejec
 
 ## Desarrollo
 
+La pila dev aislada propuesta para `femboy-dev.purprum.com` (aún no desplegada) y sus requisitos están en [deploy/DEV.md](deploy/DEV.md).
+
 `npm ci`; configurar `DATABASE_URL` hacia una base PostgreSQL de desarrollo, `APP_ORIGIN=http://localhost:5173` y `COOKIE_SECURE=false`. Ejecutar `npm run dev:server` y `npm run dev` en terminales separadas. Vite envía `/api` y `/socket.io` al puerto 3000.
 
 `npm run build` compila el cliente; `npm start` sirve la compilación y la API. El esquema `server/schema.sql` se aplica de forma idempotente al arrancar, sin borrar tablas.

@@ -26,3 +26,4 @@ dist-ssr
 backups/
 test-results/
 deploy/turnserver.conf
+deploy/dev.env
