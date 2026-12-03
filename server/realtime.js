@@ -2,6 +2,24 @@ import { Server } from "socket.io";
 import { randomUUID } from "node:crypto";
 import { readSession, cookieName } from "./auth.js";
 
+export function recordScore(match, playerId, fem, now = Date.now()) {
+  if (
+    !match?.timer ||
+    match.finished ||
+    now >= match.endsAt ||
+    typeof fem !== "number" ||
+    !Number.isFinite(fem) ||
+    fem < 0 ||
+    fem > 100
+  )
+    return false;
+  match.lastScore ||= new Map();
+  if (now - (match.lastScore.get(playerId) || 0) < 200) return false;
+  match.lastScore.set(playerId, now);
+  match.scores.get(playerId).push(fem);
+  return true;
+}
+
 export function attachBattles(server, origin) {
   const io = new Server(server, {
     maxHttpBufferSize: 65536,
@@ -173,21 +191,9 @@ export function attachBattles(server, origin) {
       }, 1000);
     });
     socket.on("score", (payload) => {
-      const match = matches.get(socket.data.matchId),
-        fem = payload?.fem;
-      if (
-        !match?.timer ||
-        match.finished ||
-        typeof fem !== "number" ||
-        !Number.isFinite(fem) ||
-        fem < 0 ||
-        fem > 100
-      )
-        return;
-      match.lastScore ||= new Map();
-      if (Date.now() - (match.lastScore.get(socket.id) || 0) < 200) return;
-      match.lastScore.set(socket.id, Date.now());
-      match.scores.get(socket.id).push(fem);
+      const match = matches.get(socket.data.matchId);
+      const fem = payload?.fem;
+      if (!recordScore(match, socket.id, fem)) return;
       match.players.find((p) => p.id !== socket.id)?.emit("score", { fem });
     });
     socket.on("disconnect", () => leave(socket));
