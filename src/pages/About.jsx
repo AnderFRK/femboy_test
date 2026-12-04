@@ -5,8 +5,8 @@ const AVATAR_FRANK = "https://github.com/AnderFRK.png";
 
 export default function About() {
   return (
-    <div className="w-full max-w-2xl mx-auto mt-8 px-4 pb-12">
-      <div className="rounded-3xl border-4 border-[#f7c9f2] bg-white p-8 sm:p-12 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 text-center relative overflow-hidden">
+    <div className="w-full mx-auto">
+      <div className="surface-card animate-in fade-in slide-in-from-bottom-4 duration-700 text-center relative overflow-hidden">
         
         <div className="absolute top-0 right-0 -mt-10 -mr-10 h-32 w-32 rounded-full bg-pink-100/50 blur-2xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 -mb-10 -ml-10 h-32 w-32 rounded-full bg-blue-100/50 blur-2xl pointer-events-none"></div>
@@ -15,11 +15,11 @@ export default function About() {
           <Info className="h-10 w-10 text-pink-500" />
         </div>
 
-        <h2 className="mb-6 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 relative z-10">
+        <h1 className="mb-6 text-3xl sm:text-4xl font-black tracking-tight text-slate-900 relative z-10">
           Sobre <span className="text-pink-500">Nosotros</span>
-        </h2>
+        </h1>
         <p className="text-slate-600 text-lg font-medium mb-10 leading-relaxed bg-slate-50 p-6 rounded-2xl border-2 border-slate-100 shadow-sm relative z-10">
-          Somos un equipo pequeño de 2 personas que no teníamos nada que hacer y creamos este proyecto para perder el tiempo.
+          Somos dos personas con ganas de experimentar con IA y demasiado tiempo libre. Así nació Femboy Test: un proyecto para divertirnos y compartir con la comunidad.
         </p>
         <div className="mb-10 relative z-10">
           <div className="flex items-center justify-center gap-2 mb-8">
@@ -47,7 +47,7 @@ export default function About() {
                 href="https://github.com/victovictorio00" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="mt-3 text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                className="mt-3 text-xs text-slate-600 hover:text-slate-600 transition-colors"
               >
                 @victovictorio00
               </a>
@@ -69,7 +69,7 @@ export default function About() {
                 href="https://github.com/AnderFRK" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="mt-3 text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                className="mt-3 text-xs text-slate-600 hover:text-slate-600 transition-colors"
               >
                 @AnderFRK
               </a>
@@ -77,9 +77,9 @@ export default function About() {
           </div>
         </div>
         <div className="mt-8 border-t-2 border-slate-100 pt-8 relative z-10">
-          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-slate-400 bg-slate-50 py-3 px-4 rounded-xl w-fit mx-auto border border-slate-100 shadow-sm">
+          <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-slate-600 bg-slate-50 py-3 px-4 rounded-xl w-fit mx-auto border border-slate-100 shadow-sm">
             <Sparkles className="h-4 w-4 text-amber-400 animate-pulse" />
-            <span>Pronto tal vez agreguemos más información o redes sociales...</span>
+            <span>Un proyecto pequeño, hecho con curiosidad y por diversión.</span>
           </div>
         </div>
 

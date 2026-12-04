@@ -14,6 +14,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
+COPY src/pageMetadata.js ./src/pageMetadata.js
 USER node
 EXPOSE 3000
 CMD ["node","server/index.js"]

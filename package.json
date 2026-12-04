@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "start": "node server/index.js",
     "dev:server": "node --env-file=.env server/index.js",
-    "test": "node --test server/*.test.js"
+    "test": "node --test server/*.test.js",
+    "test:unit": "node --test server/realtime.test.js server/page-metadata-unit.test.js"
   },
   "dependencies": {
     "@vladmandic/face-api": "^1.7.15",

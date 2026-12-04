@@ -1,4 +1,12 @@
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+
+const motionQuery = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+const subscribeMotion = (notify) => {
+  const query = motionQuery();
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const getReducedMotion = () => motionQuery().matches;
 import Particles from "react-tsparticles";
 import { loadSlim } from "tsparticles-slim"; 
 
@@ -6,6 +14,8 @@ export default function SakuraRain({ id }) {
   const particlesInit = useCallback(async (engine) => {
     await loadSlim(engine);
   }, []);
+
+  const reducedMotion = useSyncExternalStore(subscribeMotion, getReducedMotion, () => true);
 
   const sakuraConfig = {
     fullScreen: { enable: false },
@@ -47,6 +57,8 @@ export default function SakuraRain({ id }) {
     },
     retina_detect: true
   };
+
+  if (reducedMotion) return null;
 
   return (
     <Particles

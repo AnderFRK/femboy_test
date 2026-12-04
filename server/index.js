@@ -2,6 +2,8 @@ import express from "express";
 import { createServer } from "node:http";
 import { randomUUID, createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { readFile } from "node:fs/promises";
+import { getPageMetadata } from "../src/pageMetadata.js";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -278,7 +280,17 @@ app.use("/api", (req, res) =>
 );
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 app.use(express.static(dist, { index: false }));
-app.get("/{*path}", (req, res) => res.sendFile(`${dist}/index.html`));
+// Only trusted, shared copy is inserted; request paths are never interpolated.
+app.get("/{*path}", async (req, res) => {
+  const { title, description } = getPageMetadata(req.path);
+  const template = await readFile(`${dist}/index.html`, "utf8");
+  const html = template
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/,
+      `<meta name="description" content="${description}" />`)
+    .replace("</head>", `  <meta property="og:title" content="${title}" />\n    <meta property="og:description" content="${description}" />\n  </head>`);
+  res.type("html").send(html);
+});
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.type === "entity.too.large")
