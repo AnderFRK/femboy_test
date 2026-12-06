@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { randomUUID, createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
-import { getPageMetadata } from "../src/pageMetadata.js";
+import { getPageMetadata, isPageRoute } from "../src/pageMetadata.js";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -282,6 +282,14 @@ const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 app.use(express.static(dist, { index: false }));
 // Only trusted, shared copy is inserted; request paths are never interpolated.
 app.get("/{*path}", async (req, res) => {
+  if (!isPageRoute(req.path)) {
+    res.set("X-Robots-Tag", "noindex");
+    if (/\.[^/]+$/.test(req.path) || /^\/(assets|models)(\/|$)/i.test(req.path)) {
+      return res.status(404).type("text").send("Recurso no encontrado.");
+    }
+    const { title, description } = getPageMetadata(req.path);
+    return res.status(404).type("html").send(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><meta name="description" content="${description}"><meta name="robots" content="noindex"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff2fa;color:#4a2541;font-family:system-ui}main{max-width:36rem;padding:2rem;text-align:center}a{display:inline-block;padding:1rem 1.5rem;background:#76355e;color:white;border-radius:1rem}a:focus-visible{outline:3px solid #185e8c;outline-offset:4px}</style></head><body><main><p>404</p><h1>Página no encontrada</h1><p>${description}</p><a href="/">Volver al inicio</a></main></body></html>`);
+  }
   const { title, description } = getPageMetadata(req.path);
   const template = await readFile(`${dist}/index.html`, "utf8");
   const html = template

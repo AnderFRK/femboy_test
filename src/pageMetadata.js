@@ -18,6 +18,15 @@ const pages = {
   },
 };
 
+export const notFoundMetadata = {
+  title: "Página no encontrada | Femboy Test",
+  description: "Esta página no existe. Vuelve al inicio de Femboy Test para continuar.",
+};
+
+export function isPageRoute(pathname) {
+  return Object.hasOwn(pages, pathname.toLowerCase().replace(/\/+$/, "") || "/");
+}
+
 export function getPageMetadata(pathname) {
-  return pages[pathname.replace(/\/+$/, "") || "/"] || pages["/"];
+  return pages[pathname.toLowerCase().replace(/\/+$/, "") || "/"] || notFoundMetadata;
 }

@@ -52,6 +52,7 @@ export default function App() {
                 <Route path="/acerca" element={<About />} />
                 <Route path="/batalla" element={<div className="battle-page"><Battle /></div>} />
                 <Route path="/donar" element={<Donate />} />
+                <Route path="*" element={<section className="p-8 text-center"><p>404</p><h1 className="text-3xl font-bold">Página no encontrada</h1><p className="my-6">Esta página no existe. Puedes continuar desde el inicio.</p><a className="inline-block rounded-xl bg-purple-700 px-6 py-3 text-white focus-visible:outline focus-visible:outline-2" href="/">Volver al inicio</a></section>} />
               </Routes>
             </div>
             <div className="sakura-column" aria-hidden="true">
